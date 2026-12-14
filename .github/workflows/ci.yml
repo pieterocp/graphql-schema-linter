@@ -30,10 +30,12 @@ jobs:
         # newer ones.
         glob: ["7", "14"]
         exclude:
-          # glob 14 requires Node 18, 20 or >=22.
+          # glob 14 needs Node 20 or >=22 (its minimatch@11 dependency
+          # excludes 18, despite glob's own engines field).
           - { node: "14", glob: "14" }
           - { node: "16", glob: "14" }
           - { node: "17", glob: "14" }
+          - { node: "18", glob: "14" }
           - { node: "19", glob: "14" }
           - { node: "21", glob: "14" }
         include:
