@@ -39,6 +39,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+          allow-alpha: ${{ matrix.experimental == true }}
       - run: yarn install --frozen-lockfile
       - run: yarn prepare
       - run: yarn test:ci
