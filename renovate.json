@@ -3,6 +3,7 @@
     "config:base",
     "helpers:pinGitHubActionDigests"
   ],
+  "minimumReleaseAge": "7 days",
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
