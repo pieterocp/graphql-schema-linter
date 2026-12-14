@@ -76,7 +76,10 @@ Options:
 
   --comment-descriptions
 
-    use old way of defining descriptions in GraphQL SDL
+    use old way of defining descriptions in GraphQL SDL, where a `# comment`
+    directly above a definition is its description, see "Comment descriptions" below
+
+    can also be set with `commentDescriptions` in a configuration file
 
   --old-implements-syntax
 
@@ -166,7 +169,7 @@ If you have multiple schemas in the same folder, your `lint-staged` configuratio
 In addition to being able to configure `graphql-schema-linter` via command line options, it can also be configured via
 one of the following configuration files.
 
-For now, only `rules`, `schemaPaths`, `customRulePaths`, and `rulesOptions` can be configured in a configuration file, but more options may be added in the future.
+For now, only `rules`, `schemaPaths`, `customRulePaths`, `rulesOptions`, and `commentDescriptions` can be configured in a configuration file, but more options may be added in the future.
 
 ### In `package.json`
 
@@ -208,6 +211,36 @@ module.exports = {
   }
 };
 ```
+
+## Comment descriptions
+
+Descriptions used to be written as comments. Since 2018 the GraphQL specification defines them as strings instead:
+
+```graphql
+# Old way: a comment is the description
+type User {
+  # The user's name.
+  name: String
+}
+
+# Current way: a string is the description
+"A user."
+type User {
+  """
+  The user's name.
+  """
+  name: String
+}
+```
+
+By default only the current way is understood, so a commented definition is reported by `types-have-descriptions`,
+`fields-have-descriptions`, etc. as missing a description. To use the old way, pass `--comment-descriptions` or set
+`"commentDescriptions": true` in a [configuration file](#configuration-file). This is sometimes needed for tools that
+still require it, for example AWS AppSync.
+
+This works with every supported version of `graphql`. `graphql` v16 removed its own support for comment
+descriptions, so `graphql-schema-linter` implements it itself. Only comments directly above a definition count: a blank
+line in between, or a comment at the end of the previous line, does not.
 
 ## Inline rule overrides
 

@@ -27,13 +27,20 @@ export function loadOptionsFromConfigDir(configDirectory) {
       );
     }
 
-    return {
+    const options = {
       rules: cosmic.config.rules,
       rulesOptions: cosmic.config.rulesOptions || {},
       ignore: cosmic.config.ignore || {},
       customRulePaths: customRulePaths || [],
       schemaPaths: schemaPaths,
     };
+
+    // Only set when configured, so that it does not override the default.
+    if (cosmic.config.commentDescriptions !== undefined) {
+      options.commentDescriptions = Boolean(cosmic.config.commentDescriptions);
+    }
+
+    return options;
   } else {
     return {};
   }
