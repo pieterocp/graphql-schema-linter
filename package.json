@@ -52,7 +52,7 @@
     "columnify": "^1.5.4",
     "commander": "^3.0.0",
     "cosmiconfig": "^5.2.1",
-    "glob": "^7.1.2"
+    "glob": "^7.1.2 || ^14.0.6"
   },
   "bin": {
     "graphql-schema-linter": "lib/cli.js"
@@ -70,5 +70,8 @@
     "hooks": {
       "pre-commit": "lint-staged"
     }
+  },
+  "resolutions": {
+    "yargs": "^17.7.2"
   }
 }

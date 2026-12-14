@@ -6,7 +6,9 @@ export default function expandPaths(pathOrPattern) {
     pathOrPattern
       .map((path) => {
         if (globHasMagic(path)) {
-          return globSync(path);
+          // glob <= 8 returned sorted results, newer versions do not. Sort
+          // explicitly so behaviour is identical across supported versions.
+          return globSync(path).sort((a, b) => a.localeCompare(b));
         } else {
           return path;
         }

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} / glob ${{ matrix.glob }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental == true }}
+    permissions:
+      contents: read
+    env:
+      # Travis ran with a colour-capable terminal; the formatter tests expect
+      # chalk colours to be enabled.
+      FORCE_COLOR: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["14", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"]
+        # We support both glob majors: 7 for older Node versions and 14 for
+        # newer ones.
+        glob: ["7", "14"]
+        exclude:
+          # glob 14 needs Node 20 or >=22 (its minimatch@11 dependency
+          # excludes 18, despite glob's own engines field).
+          - { node: "14", glob: "14" }
+          - { node: "16", glob: "14" }
+          - { node: "17", glob: "14" }
+          - { node: "18", glob: "14" }
+          - { node: "19", glob: "14" }
+          - { node: "21", glob: "14" }
+        include:
+          # TODO: Node 27 has no stable release yet (alpha only). Once it is
+          # stable, move it into the list above and drop `experimental`.
+          - { node: "27", glob: "7", experimental: true }
+          - { node: "27", glob: "14", experimental: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+          allow-alpha: ${{ matrix.experimental == true }}
+      - name: Ignore engine checks for pre-release Node
+        if: ${{ matrix.experimental == true }}
+        # Alpha versions such as 27.0.0-alpha.x do not satisfy semver engine
+        # ranges like `>=4`, which makes yarn reject perfectly fine packages.
+        run: yarn config set ignore-engines true
+      - run: yarn install --frozen-lockfile
+      - name: Install glob ${{ matrix.glob }}
+        run: yarn upgrade "glob@^${GLOB_MAJOR}"
+        env:
+          GLOB_MAJOR: ${{ matrix.glob }}
+      - run: yarn prepare
+      - run: yarn test:ci
+      - run: yarn prettier --check src/**/*.js
