@@ -52,6 +52,11 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
           allow-alpha: ${{ matrix.experimental == true }}
+      - name: Ignore engine checks for pre-release Node
+        if: ${{ matrix.experimental == true }}
+        # Alpha versions such as 27.0.0-alpha.x do not satisfy semver engine
+        # ranges like `>=4`, which makes yarn reject perfectly fine packages.
+        run: yarn config set ignore-engines true
       - run: yarn install --frozen-lockfile
       - name: Install glob ${{ matrix.glob }}
         run: yarn upgrade "glob@^${GLOB_MAJOR}"
