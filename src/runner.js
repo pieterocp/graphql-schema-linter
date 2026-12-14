@@ -1,7 +1,10 @@
 import { validateSchemaDefinition } from './validator.js';
 import { version } from '../package.json';
 import { version as graphqlVersion } from 'graphql';
-import { graphQLVersionIssue } from './graphql_version.js';
+import {
+  graphQLVersionIssue,
+  commentDescriptionsIssue,
+} from './graphql_version.js';
 import { Command } from 'commander';
 import { Configuration } from './configuration.js';
 import { loadSchema } from './schema.js';
@@ -101,6 +104,14 @@ export async function run(stdout, stdin, stderr, argv) {
   const configuration = new Configuration(schema, options);
 
   const issues = configuration.validate();
+
+  const commentDescriptionsWarning = commentDescriptionsIssue(
+    graphqlVersion,
+    configuration.getCommentDescriptions()
+  );
+  if (commentDescriptionsWarning) {
+    issues.push(commentDescriptionsWarning);
+  }
 
   issues.map((issue) => writeIssue(stderr, issue));
 

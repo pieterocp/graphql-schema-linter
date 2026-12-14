@@ -7,6 +7,26 @@ import { loadOptionsFromConfigDir } from '../../../src/options';
 import { temporaryConfigDirectory } from '../../helpers';
 
 describe('Config', () => {
+  describe('getCommentDescriptions', () => {
+    it('pulls commentDescriptions from the package.json file', () => {
+      const options = loadOptionsFromConfigDir(
+        temporaryConfigDirectory({ commentDescriptions: true })
+      );
+      const configuration = new Configuration(emptySchema, options);
+
+      assert.strictEqual(configuration.getCommentDescriptions(), true);
+    });
+
+    it('defaults to false when not configured', () => {
+      const options = loadOptionsFromConfigDir(
+        temporaryConfigDirectory({ rules: ['fields-have-descriptions'] })
+      );
+      const configuration = new Configuration(emptySchema, options);
+
+      assert.strictEqual(configuration.getCommentDescriptions(), false);
+    });
+  });
+
   describe('getRules', () => {
     it('pulls rule config from the package.json file', () => {
       const options = loadOptionsFromConfigDir(

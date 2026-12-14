@@ -4,8 +4,10 @@ import { run } from '../src/runner.js';
 import { createReadStream } from 'fs';
 import { Readable } from 'stream';
 import { stripAnsi } from './strip_ansi.js';
+import { temporaryConfigDirectory } from './helpers';
 
 const itPotentially = version.startsWith('15.') ? it : it.skip;
+const itWithoutCommentDescriptions = version.startsWith('15.') ? it.skip : it;
 
 describe('Runner', () => {
   var stdout;
@@ -143,6 +145,104 @@ describe('Runner', () => {
         assert.equal(expected, stripAnsi(stdout));
       }
     );
+
+    describe('comment descriptions', () => {
+      const commentDescriptionsFixture = `${__dirname}/fixtures/schema.comment-descriptions.graphql`;
+
+      itPotentially(
+        'allows setting commentDescriptions in the configuration file',
+        async () => {
+          const configDirectory = temporaryConfigDirectory({
+            rules: ['fields-have-descriptions'],
+            commentDescriptions: true,
+          });
+
+          const argv = [
+            'node',
+            'lib/cli.js',
+            '--config-directory',
+            configDirectory,
+            '--format',
+            'text',
+            commentDescriptionsFixture,
+          ];
+
+          await run(mockStdout, mockStdin, mockStderr, argv);
+
+          const expected =
+            `${commentDescriptionsFixture}\n` +
+            '3:3 The field `Query.a` is missing a description.  fields-have-descriptions\n' +
+            '\n' +
+            '✖ 1 error detected\n';
+
+          assert.equal(expected, stripAnsi(stdout));
+          assert.equal(stderr, '');
+        }
+      );
+
+      itPotentially(
+        'does not warn on graphql 15, which supports it',
+        async () => {
+          const argv = [
+            'node',
+            'lib/cli.js',
+            '--comment-descriptions',
+            commentDescriptionsFixture,
+          ];
+
+          await run(mockStdout, mockStdin, mockStderr, argv);
+
+          assert.equal(stderr, '');
+        }
+      );
+
+      // See https://github.com/cjoudrey/graphql-schema-linter/issues/320
+      itWithoutCommentDescriptions(
+        'warns that --comment-descriptions has no effect on graphql 16 and newer',
+        async () => {
+          const argv = [
+            'node',
+            'lib/cli.js',
+            '--comment-descriptions',
+            commentDescriptionsFixture,
+          ];
+
+          await run(mockStdout, mockStdin, mockStderr, argv);
+
+          const warning = stripAnsi(stderr);
+          assert(warning.includes('Warning on comment-descriptions'), warning);
+          assert(warning.includes('has no effect'), warning);
+        }
+      );
+
+      itWithoutCommentDescriptions(
+        'warns when commentDescriptions comes from the configuration file',
+        async () => {
+          const argv = [
+            'node',
+            'lib/cli.js',
+            '--config-directory',
+            temporaryConfigDirectory({ commentDescriptions: true }),
+            commentDescriptionsFixture,
+          ];
+
+          await run(mockStdout, mockStdin, mockStderr, argv);
+
+          assert(
+            stripAnsi(stderr).includes('Warning on comment-descriptions'),
+            stderr
+          );
+        }
+      );
+
+      it('does not warn when commentDescriptions is not enabled', async () => {
+        const argv = ['node', 'lib/cli.js', commentDescriptionsFixture];
+
+        await run(mockStdout, mockStdin, mockStderr, argv);
+
+        assert(!stderr.includes('comment-descriptions'), stderr);
+      });
+    });
 
     itPotentially(
       'allows using old `implements` syntax in GraphQL SDL',

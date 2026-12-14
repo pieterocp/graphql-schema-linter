@@ -23,6 +23,7 @@ export const temporaryConfigDirectory = ({
   rules = null,
   rulesOptions = null,
   ignore = null,
+  commentDescriptions = null,
   customRulePaths = [],
   schemaPaths = [],
 }) => {
@@ -30,6 +31,10 @@ export const temporaryConfigDirectory = ({
   let fixCustomRulePaths = [];
   let fixedSchemaPaths = [];
   const options = { rules, rulesOptions, ignore };
+
+  if (commentDescriptions !== null) {
+    options.commentDescriptions = commentDescriptions;
+  }
 
   // due to the temp nature of the directory creation we ought to fix the provided paths to match the location.
   if (customRulePaths.length) {
