@@ -15,6 +15,7 @@ jobs:
   test:
     name: Node ${{ matrix.node }}
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental == true }}
     permissions:
       contents: read
     env:
@@ -24,7 +25,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ["14", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"]
+        node: ["14", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"]
+        include:
+          # TODO: Node 27 has no stable release yet (alpha only). Once it is
+          # stable, move it into the list above and drop `experimental`.
+          - node: "27"
+            experimental: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
