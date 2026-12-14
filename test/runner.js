@@ -7,7 +7,6 @@ import { stripAnsi } from './strip_ansi.js';
 import { temporaryConfigDirectory } from './helpers';
 
 const itPotentially = version.startsWith('15.') ? it : it.skip;
-const itWithoutCommentDescriptions = version.startsWith('15.') ? it.skip : it;
 
 describe('Runner', () => {
   var stdout;
@@ -120,9 +119,19 @@ describe('Runner', () => {
       assert.equal(0, exitCode);
     });
 
-    itPotentially(
-      'allows setting descriptions using comments in GraphQL SDL',
-      async () => {
+    // Comment descriptions are implemented by this package, so they work
+    // whichever version of graphql is installed. See
+    // https://github.com/cjoudrey/graphql-schema-linter/issues/320
+    describe('comment descriptions', () => {
+      const commentDescriptionsFixture = `${__dirname}/fixtures/schema.comment-descriptions.graphql`;
+
+      const expected =
+        `${commentDescriptionsFixture}\n` +
+        '3:3 The field `Query.a` is missing a description.  fields-have-descriptions\n' +
+        '\n' +
+        '✖ 1 error detected\n';
+
+      it('allows setting descriptions using comments with --comment-descriptions', async () => {
         const argv = [
           'node',
           'lib/cli.js',
@@ -131,116 +140,52 @@ describe('Runner', () => {
           '--comment-descriptions',
           '--rules',
           'fields-have-descriptions',
-          `${__dirname}/fixtures/schema.comment-descriptions.graphql`,
+          commentDescriptionsFixture,
         ];
 
         await run(mockStdout, mockStdin, mockStderr, argv);
 
-        const expected =
-          `${__dirname}/fixtures/schema.comment-descriptions.graphql\n` +
-          '3:3 The field `Query.a` is missing a description.  fields-have-descriptions\n' +
-          '\n' +
-          '✖ 1 error detected\n';
-
         assert.equal(expected, stripAnsi(stdout));
-      }
-    );
+        assert.equal(stderr, '');
+      });
 
-    describe('comment descriptions', () => {
-      const commentDescriptionsFixture = `${__dirname}/fixtures/schema.comment-descriptions.graphql`;
+      it('allows setting commentDescriptions in the configuration file', async () => {
+        const configDirectory = temporaryConfigDirectory({
+          rules: ['fields-have-descriptions'],
+          commentDescriptions: true,
+        });
 
-      itPotentially(
-        'allows setting commentDescriptions in the configuration file',
-        async () => {
-          const configDirectory = temporaryConfigDirectory({
-            rules: ['fields-have-descriptions'],
-            commentDescriptions: true,
-          });
-
-          const argv = [
-            'node',
-            'lib/cli.js',
-            '--config-directory',
-            configDirectory,
-            '--format',
-            'text',
-            commentDescriptionsFixture,
-          ];
-
-          await run(mockStdout, mockStdin, mockStderr, argv);
-
-          const expected =
-            `${commentDescriptionsFixture}\n` +
-            '3:3 The field `Query.a` is missing a description.  fields-have-descriptions\n' +
-            '\n' +
-            '✖ 1 error detected\n';
-
-          assert.equal(expected, stripAnsi(stdout));
-          assert.equal(stderr, '');
-        }
-      );
-
-      itPotentially(
-        'does not warn on graphql 15, which supports it',
-        async () => {
-          const argv = [
-            'node',
-            'lib/cli.js',
-            '--comment-descriptions',
-            commentDescriptionsFixture,
-          ];
-
-          await run(mockStdout, mockStdin, mockStderr, argv);
-
-          assert.equal(stderr, '');
-        }
-      );
-
-      // See https://github.com/cjoudrey/graphql-schema-linter/issues/320
-      itWithoutCommentDescriptions(
-        'warns that --comment-descriptions has no effect on graphql 16 and newer',
-        async () => {
-          const argv = [
-            'node',
-            'lib/cli.js',
-            '--comment-descriptions',
-            commentDescriptionsFixture,
-          ];
-
-          await run(mockStdout, mockStdin, mockStderr, argv);
-
-          const warning = stripAnsi(stderr);
-          assert(warning.includes('Warning on comment-descriptions'), warning);
-          assert(warning.includes('has no effect'), warning);
-        }
-      );
-
-      itWithoutCommentDescriptions(
-        'warns when commentDescriptions comes from the configuration file',
-        async () => {
-          const argv = [
-            'node',
-            'lib/cli.js',
-            '--config-directory',
-            temporaryConfigDirectory({ commentDescriptions: true }),
-            commentDescriptionsFixture,
-          ];
-
-          await run(mockStdout, mockStdin, mockStderr, argv);
-
-          assert(
-            stripAnsi(stderr).includes('Warning on comment-descriptions'),
-            stderr
-          );
-        }
-      );
-
-      it('does not warn when commentDescriptions is not enabled', async () => {
-        const argv = ['node', 'lib/cli.js', commentDescriptionsFixture];
+        const argv = [
+          'node',
+          'lib/cli.js',
+          '--config-directory',
+          configDirectory,
+          '--format',
+          'text',
+          commentDescriptionsFixture,
+        ];
 
         await run(mockStdout, mockStdin, mockStderr, argv);
 
-        assert(!stderr.includes('comment-descriptions'), stderr);
+        assert.equal(expected, stripAnsi(stdout));
+        assert.equal(stderr, '');
+      });
+
+      it('does not treat comments as descriptions by default', async () => {
+        const argv = [
+          'node',
+          'lib/cli.js',
+          '--format',
+          'json',
+          '--rules',
+          'fields-have-descriptions',
+          commentDescriptionsFixture,
+        ];
+
+        await run(mockStdout, mockStdin, mockStderr, argv);
+
+        const fields = JSON.parse(stdout).errors.map((e) => e.message);
+        assert.equal(fields.length, 2);
       });
     });
 

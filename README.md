@@ -77,8 +77,7 @@ Options:
   --comment-descriptions
 
     use old way of defining descriptions in GraphQL SDL, where a `# comment`
-    directly above a definition is its description. Only works with `graphql` v15,
-    see "Comment descriptions" below
+    directly above a definition is its description, see "Comment descriptions" below
 
     can also be set with `commentDescriptions` in a configuration file
 
@@ -239,8 +238,9 @@ By default only the current way is understood, so a commented definition is repo
 `"commentDescriptions": true` in a [configuration file](#configuration-file). This is sometimes needed for tools that
 still require it, for example AWS AppSync.
 
-**This only works with `graphql` v15.** `graphql` v16 removed support for comment descriptions, so with v16 or newer
-the option has no effect and a warning is printed. Use string descriptions, or stay on `graphql` v15.
+This works with every supported version of `graphql`. `graphql` v16 removed its own support for comment
+descriptions, so `graphql-schema-linter` implements it itself. Only comments directly above a definition count: a blank
+line in between, or a comment at the end of the previous line, does not.
 
 ## Inline rule overrides
 

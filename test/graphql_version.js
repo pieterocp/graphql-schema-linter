@@ -1,8 +1,5 @@
 import assert from 'assert';
-import {
-  graphQLVersionIssue,
-  commentDescriptionsIssue,
-} from '../src/graphql_version.js';
+import { graphQLVersionIssue } from '../src/graphql_version.js';
 
 describe('graphQLVersionIssue', () => {
   ['15.0.0', '15.8.0', '16.0.0', '16.9.0', '16.0.0-rc.1'].forEach((version) => {
@@ -39,30 +36,5 @@ describe('graphQLVersionIssue', () => {
   it('errors when the version cannot be parsed', () => {
     assert.equal(graphQLVersionIssue(undefined).type, 'error');
     assert.equal(graphQLVersionIssue('').type, 'error');
-  });
-});
-
-describe('commentDescriptionsIssue', () => {
-  // See https://github.com/cjoudrey/graphql-schema-linter/issues/320
-  ['16.0.0', '16.9.0', '17.0.0'].forEach((version) => {
-    it(`warns that commentDescriptions has no effect with graphql ${version}`, () => {
-      const issue = commentDescriptionsIssue(version, true);
-
-      assert.equal(issue.type, 'warning');
-      assert.equal(issue.field, 'comment-descriptions');
-      assert(issue.message.includes(`graphql ${version}`), issue.message);
-      assert(issue.message.includes('use graphql 15'), issue.message);
-    });
-  });
-
-  it('does not warn when commentDescriptions is not enabled', () => {
-    assert.equal(commentDescriptionsIssue('16.9.0', false), null);
-    assert.equal(commentDescriptionsIssue('16.9.0', undefined), null);
-  });
-
-  ['15.0.0', '15.8.0'].forEach((version) => {
-    it(`does not warn with graphql ${version}, which supports it`, () => {
-      assert.equal(commentDescriptionsIssue(version, true), null);
-    });
   });
 });

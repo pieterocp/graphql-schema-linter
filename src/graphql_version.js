@@ -38,27 +38,3 @@ export function graphQLVersionIssue(graphqlVersion) {
     type: 'warning',
   };
 }
-
-// graphql 16 removed support for comment descriptions (`# Like this`) from
-// `buildASTSchema`, so `commentDescriptions` is silently ignored there and every
-// commented definition is reported as missing a description (see issue #320).
-// Returns a warning issue when that option is enabled on such a version.
-export function commentDescriptionsIssue(graphqlVersion, commentDescriptions) {
-  if (!commentDescriptions) {
-    return null;
-  }
-
-  if (!(parseInt(graphqlVersion, 10) >= 16)) {
-    return null;
-  }
-
-  return {
-    message:
-      `The commentDescriptions option has no effect with graphql ${graphqlVersion}, ` +
-      'which no longer supports descriptions written as comments. ' +
-      'Define descriptions as strings ("Description" or """Description""") instead, ' +
-      'or use graphql 15.',
-    field: 'comment-descriptions',
-    type: 'warning',
-  };
-}
