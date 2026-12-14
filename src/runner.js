@@ -1,5 +1,7 @@
 import { validateSchemaDefinition } from './validator.js';
 import { version } from '../package.json';
+import { version as graphqlVersion } from 'graphql';
+import { graphQLVersionIssue } from './graphql_version.js';
 import { Command } from 'commander';
 import { Configuration } from './configuration.js';
 import { loadSchema } from './schema.js';
@@ -70,6 +72,17 @@ export async function run(stdout, stdin, stderr, argv) {
     );
   }
 
+  // Check this before anything else touches graphql, so an unsupported version
+  // gives a clear message instead of an internal error later on.
+  const graphqlVersionIssue = graphQLVersionIssue(graphqlVersion);
+  if (graphqlVersionIssue) {
+    writeIssue(stderr, graphqlVersionIssue);
+
+    if (graphqlVersionIssue.type == 'error') {
+      return 2;
+    }
+  }
+
   // TODO Get configs from .graphqlconfig file
 
   const optionsFromCommandLine = getOptionsFromCommander(commander);
@@ -89,17 +102,7 @@ export async function run(stdout, stdin, stderr, argv) {
 
   const issues = configuration.validate();
 
-  issues.map((issue) => {
-    var prefix;
-    if (issue.type == 'error') {
-      prefix = `${chalk.red(figures.cross)} Error`;
-    } else {
-      prefix = `${chalk.yellow(figures.warning)} Warning`;
-    }
-    stderr.write(
-      `${prefix} on ${chalk.bold(issue.field)}: ${issue.message}\n\n`
-    );
-  });
+  issues.map((issue) => writeIssue(stderr, issue));
 
   if (issues.some((issue) => issue.type == 'error')) {
     return 2;
@@ -119,6 +122,16 @@ export async function run(stdout, stdin, stderr, argv) {
   }
 
   return errors.length > 0 ? 1 : 0;
+}
+
+function writeIssue(stderr, issue) {
+  var prefix;
+  if (issue.type == 'error') {
+    prefix = `${chalk.red(figures.cross)} Error`;
+  } else {
+    prefix = `${chalk.yellow(figures.warning)} Warning`;
+  }
+  stderr.write(`${prefix} on ${chalk.bold(issue.field)}: ${issue.message}\n\n`);
 }
 
 function groupErrorsBySchemaFilePath(errors, schemaSourceMap) {
