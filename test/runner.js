@@ -69,6 +69,62 @@ describe('Runner', () => {
       assert.equal(1, exitCode);
     });
 
+    describe('when --rules is given a list of rules', () => {
+      const ruleNamesReported = async (rules) => {
+        const argv = [
+          'node',
+          'lib/cli.js',
+          '--format',
+          'json',
+          '--rules',
+          rules,
+          fixturePath,
+        ];
+
+        await run(mockStdout, mockStdin, mockStderr, argv);
+
+        const result = JSON.parse(stdout);
+        const ruleNames = result.errors.map((error) => error.rule);
+        return [...new Set(ruleNames)].sort();
+      };
+
+      const expectedRules = [
+        'fields-have-descriptions',
+        'types-have-descriptions',
+      ];
+
+      it('accepts comma-separated rules', async () => {
+        assert.deepEqual(
+          await ruleNamesReported(
+            'fields-have-descriptions,types-have-descriptions'
+          ),
+          expectedRules
+        );
+      });
+
+      // PowerShell turns `--rules a,b` into `--rules "a b"` when the command is
+      // a PowerShell script, such as the shim npm creates for global installs.
+      // See https://github.com/cjoudrey/graphql-schema-linter/issues/336
+      it('accepts space-separated rules', async () => {
+        assert.deepEqual(
+          await ruleNamesReported(
+            'fields-have-descriptions types-have-descriptions'
+          ),
+          expectedRules
+        );
+        assert.equal(stderr, '');
+      });
+
+      it('accepts rules separated by a comma and a space', async () => {
+        assert.deepEqual(
+          await ruleNamesReported(
+            'fields-have-descriptions, types-have-descriptions'
+          ),
+          expectedRules
+        );
+      });
+    });
+
     it('validates schema when query root is missing', async () => {
       const argv = [
         'node',

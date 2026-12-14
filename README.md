@@ -44,6 +44,8 @@ Options:
 
     example: --rules fields-have-descriptions,types-have-descriptions
 
+    rules may be separated by commas and/or spaces, e.g. --rules "fields-have-descriptions types-have-descriptions"
+
   -o, --rules-options <rulesOptions>
 
     configure the specified rules with the passed in configuration options

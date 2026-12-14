@@ -138,6 +138,18 @@ function groupErrorsBySchemaFilePath(errors, schemaSourceMap) {
   }, {});
 }
 
+// Splits a list of rule names given on the command line. Names may be
+// separated by commas and/or whitespace.
+//
+// Whitespace has to be accepted because PowerShell passes a comma-separated
+// list (`--rules a,b`) to PowerShell scripts as an array, and the `.ps1` shim
+// that npm generates for global installs then forwards it to node as a single
+// space-separated string (`a b`) instead of `a,b`. See
+// https://github.com/cjoudrey/graphql-schema-linter/issues/336
+function splitList(value) {
+  return value.split(/[\s,]+/).filter(Boolean);
+}
+
 function getOptionsFromCommander(commander) {
   let options = { stdin: commander.stdin };
 
@@ -146,7 +158,7 @@ function getOptionsFromCommander(commander) {
   }
 
   if (commander.except) {
-    options.except = commander.except.split(',');
+    options.except = splitList(commander.except);
   }
 
   if (commander.format) {
@@ -154,11 +166,11 @@ function getOptionsFromCommander(commander) {
   }
 
   if (commander.only) {
-    options.only = commander.only.split(',');
+    options.only = splitList(commander.only);
   }
 
   if (commander.rules) {
-    options.rules = commander.rules.split(',');
+    options.rules = splitList(commander.rules);
   }
 
   if (commander.rulesOptions) {
