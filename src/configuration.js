@@ -4,6 +4,7 @@ import JSONFormatter from './formatters/json_formatter.js';
 import TextFormatter from './formatters/text_formatter.js';
 import CompactFormatter from './formatters/compact_formatter.js';
 import expandPaths from './util/expandPaths.js';
+import { resolveReferenceDate, startOfDay } from './util/deprecation_dates.js';
 
 export class Configuration {
   /*
@@ -161,6 +162,20 @@ export class Configuration {
       issues.push({
         message: `The output format '${this.options.format}' is invalid`,
         field: 'format',
+        type: 'error',
+      });
+    }
+
+    const expiredDeprecationsOptions =
+      (this.options.rulesOptions || {})['deprecations-have-not-expired'] || {};
+    const referenceDate = resolveReferenceDate(
+      expiredDeprecationsOptions.referenceDate,
+      startOfDay(Date.now())
+    );
+    if (referenceDate.error) {
+      issues.push({
+        message: `The referenceDate option of deprecations-have-not-expired is invalid: ${referenceDate.error}`,
+        field: 'rules-options',
         type: 'error',
       });
     }

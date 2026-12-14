@@ -263,6 +263,64 @@ This rule will validate that all defined types are used at least once in the sch
 
 This rule will validate that all deprecations have a reason.
 
+### `deprecations-have-not-expired`
+
+This rule will report deprecated fields, enum values, arguments, and input fields whose removal date has passed, so that
+they actually get removed. API clients are told when something goes away, and API owners are reminded to remove it.
+
+The removal date is read from the deprecation reason, when a `YYYY-MM-DD` date follows a word like `removed`, `removal`,
+`sunset`, `until`, or `expires`:
+
+```graphql
+type User {
+  name: String @deprecated(reason: "Use `fullName`. Will be removed on 2025-03-01.")
+  email: String @deprecated(reason: "Removal date: 2025-03-01")
+}
+```
+
+A date that is not introduced by one of those words, like `Replaced on 2020-01-01`, is not a removal date.
+
+It can also come from a comment on the deprecated definition, with the same wording. The comment goes directly above the
+definition (or between its description and its name), or at the end of its line:
+
+```graphql
+type User {
+  # Removal date: 2025-03-01
+  name: String @deprecated(reason: "Use `fullName`.")
+
+  # Used by the old mobile apps.
+  # Will be removed on 2025-03-01.
+  email: String @deprecated(reason: "Use `contactEmail`.")
+
+  phone: String @deprecated(reason: "Use `contactPhone`.") # Sunset: 2025-03-01
+}
+```
+
+This is for when the date is for the API owners and should not show up in the schema that clients see. A comment on a
+definition that is not deprecated is ignored. When both the reason and a comment have a date, the earliest one is used. A date
+that is not a real calendar date, like `2025-02-30`, is reported as invalid.
+
+The date is compared to today (UTC) and is reported on and after the day itself. The rule can be configured with
+[`rulesOptions`](#configuration-file), or `--rules-options`:
+
+```json
+{
+  "rulesOptions": {
+    "deprecations-have-not-expired": {
+      "referenceDate": "+14 days",
+      "requireDate": true
+    }
+  }
+}
+```
+
+- `referenceDate`: what to compare the removal dates to. Today by default. Use a fixed date such as `"2025-03-01"`, or a
+  look-ahead such as `"+14 days"` or `"+2 weeks"` to also report deprecations that are due within that time, which is
+  a way to warn before a deprecation expires. Like every other error, they make the run fail.
+- `requireDate`: also report deprecations that have no removal date at all. Off by default.
+
+`@deprecated` on arguments and input fields needs `graphql` v15.5 or newer.
+
 ### `descriptions-are-capitalized`
 
 This rule will validate that all descriptions, if present, start with a capital letter.
