@@ -70,5 +70,8 @@
     "hooks": {
       "pre-commit": "lint-staged"
     }
+  },
+  "resolutions": {
+    "yargs": "^17.7.2"
   }
 }
